@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { api, auth } from '../api/client'
 import type { Branch, Register, UserProfile } from '../api/types'
 import { setCurrency } from '../lib/format'
-import { Modal, Field } from '../components/ui'
+import { AlertTriangle, CheckCircle2, Info, ShieldCheck, X } from 'lucide-react'
+import { Modal, Field, Spinner } from '../components/ui'
 
 type Toast = { id: number; text: string; tone?: 'error' | 'success' }
 
@@ -96,13 +97,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRegisterIdState(id)
   }
 
-  if (!ready) return <div className="login"><div className="spinner" /></div>
+  if (!ready) return <div className="login"><Spinner label="Starting Hearth POS…" /></div>
 
   return (
     <Ctx.Provider value={{ user, settings, branches, registers, branchId, registerId, setBranchId, setRegisterId, can, login, loginPin, logout, toast, reloadSettings }}>
       {children}
-      <div className="toasts">
-        {toasts.map((t) => <div key={t.id} className={`toast ${t.tone ?? ''}`}>{t.text}</div>)}
+      <div className="toasts" aria-live="polite">
+        {toasts.map((t) => {
+          const Icon = t.tone === 'error' ? AlertTriangle : t.tone === 'success' ? CheckCircle2 : Info
+          return (
+            <div key={t.id} className={`toast ${t.tone ?? ''}`} role={t.tone === 'error' ? 'alert' : 'status'}>
+              <Icon aria-hidden="true" /><span style={{ flex: 1 }}>{t.text}</span>
+              <button className="btn btn-ghost btn-sm icon-btn" style={{ color: 'inherit', minHeight: 24, width: 24 }} aria-label="Dismiss"
+                onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}><X /></button>
+            </div>
+          )
+        })}
       </div>
       {approval && (
         <ApprovalDialog
@@ -133,17 +143,17 @@ function ApprovalDialog({ action, message, onDone }: { action: string; message: 
     } finally { setBusy(false) }
   }
   return (
-    <Modal title="Manager approval" onClose={() => onDone(null)}
+    <Modal title={<><ShieldCheck size={20} aria-hidden="true" /> Manager approval</>} onClose={() => onDone(null)}
       footer={<><button className="btn" onClick={() => onDone(null)}>Cancel</button>
-        <button className="btn btn-primary" disabled={!pin || busy} onClick={submit}>Approve</button></>}>
+        <button className="btn btn-primary" disabled={!pin || busy} onClick={submit}>{busy ? 'Checking…' : 'Approve'}</button></>}>
       <div className="stack">
-        <div className="banner">{message}</div>
+        <div className="banner"><AlertTriangle aria-hidden="true" />{message}</div>
         <Field label="Manager PIN">
           <input ref={inputRef} className="input input-lg mono" type="password" inputMode="numeric" value={pin}
             onChange={(e) => setPin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && pin && submit()} />
         </Field>
         <Field label="Reason (optional)"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-        {error && <div className="banner danger">{error}</div>}
+        {error && <div className="banner danger" role="alert">{error}</div>}
       </div>
     </Modal>
   )

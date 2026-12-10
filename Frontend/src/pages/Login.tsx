@@ -52,7 +52,7 @@ export function LoginPage() {
             </div>
           </>
         )}
-        {error && <div className="banner danger">{error}</div>}
+        {error && <div className="banner danger" role="alert">{error}</div>}
         <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <div className="muted small" style={{ textAlign: 'center' }}>Customers can order online at <a href="/shop">/shop</a></div>
       </form>

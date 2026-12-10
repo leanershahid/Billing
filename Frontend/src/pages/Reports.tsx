@@ -5,7 +5,7 @@ import { api, qs } from '../api/client'
 import type { ReportTable } from '../api/types'
 import { useApp } from '../app/AppContext'
 import { Page } from '../app/Shell'
-import { PageHead, Spinner } from '../components/ui'
+import { Empty, PageHead, Spinner } from '../components/ui'
 import { downloadText, toCsv } from '../lib/csv'
 import { addDays, todayIso } from '../lib/format'
 import { printHtml } from '../lib/hardware'
@@ -91,13 +91,13 @@ export function ReportsPage() {
         </div>
         <div className="stack">
           {loading && <Spinner />}
-          {error && <div className="banner danger">{error}</div>}
+          {error && <div className="banner danger" role="alert">{error}</div>}
           {data && !loading && (
             <>
               {data.summary && (
                 <div className="grid grid-4">
                   {Object.entries(data.summary).map(([k, v]) => (
-                    <div key={k} className="card stat"><div className="stat-label">{k}</div><div className="stat-value" style={{ fontSize: 22 }}>{fmt(v)}</div></div>
+                    <div key={k} className="card stat"><div className="stat-body"><div className="stat-label">{k}</div><div className="stat-value" style={{ fontSize: 22 }}>{fmt(v)}</div></div></div>
                   ))}
                 </div>
               )}
@@ -124,7 +124,7 @@ export function ReportsPage() {
                 </div>
               )}
               <div className="card table-wrap">
-                {data.rows.length === 0 ? <div className="empty">No data for this period.</div> : (
+                {data.rows.length === 0 ? <Empty title="No data for this period">Try a wider date range or a different location.</Empty> : (
                   <table className="table">
                     <thead><tr>{data.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                     <tbody>{data.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === 'number' ? 'num' : ''}>{fmt(v)}</td>)}</tr>)}</tbody>

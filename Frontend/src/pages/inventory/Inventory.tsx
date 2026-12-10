@@ -74,7 +74,7 @@ function StockTab() {
           { key: 'cost', header: 'Unit cost', num: true, render: (r: any) => money(r.cost) },
           { key: 'value', header: 'Value', num: true, render: (r: any) => money(r.value) },
           { key: 'nextExpiry', header: 'Next expiry', render: (r: any) => r.nextExpiry ? date(r.nextExpiry) : '' },
-          { key: 'status', header: '', render: (r: any) => r.low ? <Badge tone="danger">Reorder</Badge> : null },
+          { key: 'status', header: 'Status', render: (r: any) => r.low ? <Badge tone="danger" icon>Reorder</Badge> : <Badge tone="success" icon>OK</Badge> },
           { key: 'act', header: '', render: (r: any) => can('inventory.manage') && <button className="btn btn-sm" onClick={() => setAdjust(r)}><SlidersHorizontal /> Adjust</button> },
         ]} />
       </div>

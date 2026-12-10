@@ -49,7 +49,7 @@ function RecipeCost({ recipe, onClose }: { recipe: any; onClose: () => void }) {
 
   return (
     <Modal title={`${recipe.name} – costing`} size="wide" onClose={onClose} footer={can('bakery.manage') && <button className="btn btn-primary" onClick={applyCost}>Set product cost to {cost ? money(cost.perItemCost) : '…'}</button>}>
-      {!cost ? <div className="spinner" /> : (
+      {!cost ? <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Loading…</div> : (
         <div className="stack">
           <div className="grid grid-4">
             <Stat label="Ingredients / batch" value={money(cost.ingredientCost)} />

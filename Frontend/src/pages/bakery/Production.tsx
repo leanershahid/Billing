@@ -90,7 +90,7 @@ function PlanDetail({ id, onClose }: { id: string; onClose: () => void }) {
       <button className="btn" onClick={printPick}><ClipboardList /> Picking list</button>
       <button className="btn btn-primary" onClick={record}>Record production</button>
     </>}>
-      {!data ? <div className="spinner" /> : (
+      {!data ? <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Loading…</div> : (
         <div className="grid grid-2">
           <div>
             <h3 className="mb">Prep list <StatusBadge status={data.plan.status} /></h3>

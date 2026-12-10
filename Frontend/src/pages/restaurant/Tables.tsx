@@ -41,21 +41,28 @@ export function TablesPage() {
         <button className="btn btn-primary" onClick={() => navigate('/pos?type=counter')}>Counter order</button>
       </PageHead>
       <Tabs tabs={[{ id: 'floor', label: 'Floor plan' }, { id: 'reservations', label: 'Reservations' }, { id: 'setup', label: 'Floors & tables setup' }]} value={tab} onChange={setTab} />
-      {tab === 'floor' && (loading && !data ? <Spinner /> : (
+      {tab === 'floor' && (loading && !data ? <Spinner label="Loading floor plan…" /> : (
         <>
-          <div className="chips mb">
-            {floors.map((f, i) => <button key={f.floor.id} className={`chip ${i === floorIdx ? 'active' : ''}`} onClick={() => setFloorIdx(i)}>{f.floor.name}</button>)}
+          <div className="row between mb">
+            <div className="chips" role="group" aria-label="Floor">
+              {floors.map((f, i) => <button key={f.floor.id} className={`chip ${i === floorIdx ? 'active' : ''}`} aria-pressed={i === floorIdx} onClick={() => setFloorIdx(i)}>{f.floor.name}</button>)}
+            </div>
+            <div className="legend" aria-hidden="true">
+              <span><i /> Available</span><span><i className="occupied" /> Occupied</span><span><i className="reserved" /> Reserved</span><span><i className="cleaning" /> Cleaning</span>
+            </div>
           </div>
           {floor && (
             <div className="floor">
               {floor.tables.map((t: any) => (
-                <div key={t.table.id} className={`table-shape ${t.table.shape} ${t.table.status}`} style={{ left: t.table.posX, top: t.table.posY }} onClick={() => openTable(t)}>
-                  <div>{t.table.name}</div>
-                  <div className="sub"><Users size={11} /> {t.order ? `${t.order.guests}/${t.table.seats}` : t.table.seats}</div>
-                  {t.order && <div className="sub">{money(t.order.total)} · {t.order.minutes}m</div>}
-                  {!t.order && t.nextReservation && <div className="sub">Res {time(t.nextReservation.reservedAt)}</div>}
-                  {t.table.status === 'cleaning' && <div className="sub"><Sparkles size={11} /> tap when clean</div>}
-                </div>
+                <button type="button" key={t.table.id} className={`table-shape ${t.table.shape} ${t.table.status}`} style={{ left: t.table.posX, top: t.table.posY }} onClick={() => openTable(t)}
+                  aria-label={`Table ${t.table.name}, ${t.table.status}, ${t.table.seats} seats${t.order ? `, open check ${money(t.order.total)}, seated ${t.order.minutes} minutes` : ''}`}>
+                  <span className="t-name">{t.table.name}</span>
+                  <span className="state">{t.table.status}</span>
+                  <span className="sub"><Users size={12} aria-hidden="true" /> {t.order ? `${t.order.guests}/${t.table.seats}` : t.table.seats}</span>
+                  {t.order && <span className="sub">{money(t.order.total)} · {t.order.minutes}m</span>}
+                  {!t.order && t.nextReservation && <span className="sub">Res {time(t.nextReservation.reservedAt)}</span>}
+                  {t.table.status === 'cleaning' && <span className="sub"><Sparkles size={12} aria-hidden="true" /> Tap when clean</span>}
+                </button>
               ))}
             </div>
           )}

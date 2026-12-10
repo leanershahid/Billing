@@ -1,6 +1,7 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  BarChart3, Boxes, ChefHat, Coins, CookingPot, Croissant, Gift, LayoutDashboard, LogOut,
+  BarChart3, Boxes, ChefHat, Coins, CookingPot, Croissant, Gift, LayoutDashboard, LogOut, Menu, X,
   MonitorSmartphone, PackageCheck, Receipt, Settings, ShoppingBasket, Store, Truck, Users, UtensilsCrossed, Wifi, WifiOff,
   Tags, Trash2, CalendarDays, Megaphone,
 } from 'lucide-react'
@@ -44,50 +45,80 @@ const NAV: { title: string; items: NavItem[] }[] = [
 export function Shell() {
   const { user, can, logout, settings, branches, branchId, setBranchId } = useApp()
   const { online, pending } = useConnectivity()
+  const location = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const current = NAV.flatMap((g) => g.items).find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)))
+
+  // Close the mobile menu after navigating, and with Esc
+  useEffect(() => setMenuOpen(false), [location.pathname])
+  useEffect(() => {
+    if (!menuOpen) return
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [menuOpen])
+
+  const initials = (user?.fullName ?? '?').split(' ').map((s) => s[0]).slice(0, 2).join('').toUpperCase()
+  const connection = online
+    ? <span className="badge success"><Wifi aria-hidden="true" /> Online</span>
+    : <span className="badge danger"><WifiOff aria-hidden="true" /> Offline</span>
+
   return (
     <div className="app">
-      <aside className="sidebar">
+      <a href="#main" className="skip-link">Skip to content</a>
+      <header className="mobile-bar">
+        <button className="btn btn-ghost icon-btn" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="sidebar" onClick={() => setMenuOpen(true)}><Menu /></button>
+        <div className="title">{current?.label ?? settings.business?.name ?? 'Hearth POS'}</div>
+        {connection}
+        {pending > 0 && <span className="badge warning"><PackageCheck aria-hidden="true" /> {pending}</span>}
+      </header>
+      <div className={`scrim ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      <aside id="sidebar" className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Main menu">
         <div className="brand">
-          <div className="brand-mark"><ShoppingBasket size={18} /></div>
-          <div>
+          <div className="brand-mark" aria-hidden="true"><ShoppingBasket size={20} /></div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div>{settings.business?.name ?? 'Hearth POS'}</div>
-            <div className="muted small" style={{ fontWeight: 500 }}>Bakery · Restaurant · Market</div>
+            <div className="brand-sub">Hearth POS · Bakery · Restaurant · Market</div>
           </div>
+          {menuOpen && <button className="btn btn-ghost icon-btn" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X /></button>}
         </div>
-        {NAV.map((g) => {
-          const items = g.items.filter((i) => !i.perm || can(i.perm))
-          if (items.length === 0) return null
-          return (
-            <div className="nav-group" key={g.title}>
-              <div className="nav-title">{g.title}</div>
-              {items.map((i) => (
-                <NavLink key={i.to} to={i.to} end={i.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                  <i.icon /> {i.label}
-                </NavLink>
-              ))}
-            </div>
-          )
-        })}
-        <div className="sidebar-foot">
-          <div className="row between">
-            <div>
-              <div className="bold">{user?.fullName}</div>
+        <nav aria-label="Primary">
+          {NAV.map((g) => {
+            const items = g.items.filter((i) => !i.perm || can(i.perm))
+            if (items.length === 0) return null
+            return (
+              <div className="nav-group" key={g.title} role="group" aria-labelledby={`nav-${g.title}`}>
+                <div className="nav-title" id={`nav-${g.title}`}>{g.title}</div>
+                {items.map((i) => (
+                  <NavLink key={i.to} to={i.to} end={i.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <i.icon aria-hidden="true" /> {i.label}
+                  </NavLink>
+                ))}
+              </div>
+            )
+          })}
+        </nav>
+        <div className="sidebar-foot stack">
+          <div className="user-chip">
+            <div className="avatar" aria-hidden="true">{initials}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="bold" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.fullName}</div>
               <div className="muted small">{user?.role}</div>
             </div>
-            <button className="btn btn-ghost icon-btn" title="Sign out" onClick={logout}><LogOut /></button>
+            <button className="btn btn-ghost icon-btn" title="Sign out" aria-label="Sign out" onClick={logout}><LogOut /></button>
           </div>
-          <div className="row mt small">
-            {online ? <span className="badge success"><Wifi size={12} /> Online</span> : <span className="badge danger"><WifiOff size={12} /> Offline</span>}
-            {pending > 0 && <span className="badge warning"><PackageCheck size={12} /> {pending} to sync</span>}
+          <div className="row small">
+            {connection}
+            {pending > 0 && <span className="badge warning"><PackageCheck aria-hidden="true" /> {pending} to sync</span>}
           </div>
           {branches.length > 1 && (
-            <select className="input mt" value={branchId ?? ''} onChange={(e) => setBranchId(e.target.value)}>
+            <select className="input" aria-label="Branch" value={branchId ?? ''} onChange={(e) => setBranchId(e.target.value)}>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           )}
         </div>
       </aside>
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </div>

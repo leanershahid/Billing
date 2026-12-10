@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Banknote, CreditCard, Gift, Smartphone, Star, Trash2, Wallet, FileText, BookUser } from 'lucide-react'
 import { api } from '../../api/client'
 import type { Customer } from '../../api/types'
-import { Field, Modal } from '../../components/ui'
+import { Badge, Empty, Field, Modal } from '../../components/ui'
 import { money, round2 } from '../../lib/format'
 
 export interface PaymentLine { method: string; amount: number; tendered?: number; reference?: string }
@@ -93,7 +93,7 @@ export function PaymentModal({ total, alreadyPaid, customer, pointValue, allowTi
     <Modal title="Take payment" size="wide" persistent onClose={onClose} footer={<>
       <button className="btn" onClick={onClose}>Back</button>
       <button className="btn btn-primary btn-lg" disabled={busy || remaining > 0} onClick={complete}>
-        {busy ? 'Processing…' : change > 0 ? `Complete · change ${money(change)}` : 'Complete sale'} <span className="kbd" style={{ color: 'inherit' }}>F4</span>
+        {busy ? 'Processing payment…' : remaining > 0 ? `Add ${money(remaining)} more to complete` : change > 0 ? `Complete sale · change ${money(change)}` : 'Complete sale'} {!busy && remaining <= 0 && <span className="kbd">F4</span>}
       </button>
     </>}>
       <div className="grid grid-2">
@@ -111,13 +111,16 @@ export function PaymentModal({ total, alreadyPaid, customer, pointValue, allowTi
               </div>
             )}
             <hr />
-            <div className="row between" style={{ fontSize: 22, fontWeight: 750 }}>
-              <span>{remaining > 0 ? 'Remaining' : change > 0 ? 'Change due' : 'Paid in full'}</span>
-              <span style={{ color: remaining > 0 ? 'var(--text)' : 'var(--success)' }}>{money(remaining > 0 ? remaining : change)}</span>
+            <div className="pay-summary" aria-live="polite">
+              <div className="remaining">
+                <span style={{ fontSize: 17, fontWeight: 700 }}>{remaining > 0 ? 'Remaining' : change > 0 ? 'Change due' : 'Paid in full'}</span>
+                <span style={{ color: remaining > 0 ? 'var(--text)' : 'var(--success)' }}>{money(remaining > 0 ? remaining : change)}</span>
+              </div>
+              {remaining <= 0 && <Badge tone="success" icon>{change > 0 ? 'Ready – give change' : 'Ready to complete'}</Badge>}
             </div>
           </div>
           <div className="card">
-            {lines.length === 0 ? <div className="empty">No payments added yet</div> : lines.map((l, i) => (
+            {lines.length === 0 ? <Empty title="No payments added yet">Choose a method and amount on the right.</Empty> : lines.map((l, i) => (
               <div key={i} className="cart-line" style={{ cursor: 'default' }}>
                 <div><div className="bold">{METHODS.find((x) => x.id === l.method)?.label}</div>{l.reference && <div className="meta mono">{l.reference}</div>}</div>
                 <div className="row">
@@ -134,11 +137,11 @@ export function PaymentModal({ total, alreadyPaid, customer, pointValue, allowTi
           )}
         </div>
         <div className="stack">
-          <div className="grid grid-4" style={{ gap: 6 }}>
+          <div className="pay-methods" role="radiogroup" aria-label="Payment method">
             {METHODS.map((x) => (
-              <button key={x.id} className={`btn ${method === x.id ? 'btn-primary' : ''}`} style={{ height: 64, flexDirection: 'column', gap: 4, fontSize: 12 }}
-                disabled={x.needsCustomer && !customer} onClick={() => setMethod(x.id)}>
-                <x.icon /> {x.label}
+              <button key={x.id} role="radio" aria-checked={method === x.id} className={`btn ${method === x.id ? 'btn-primary' : ''}`}
+                disabled={x.needsCustomer && !customer} title={x.needsCustomer && !customer ? 'Add a customer to use this method' : undefined} onClick={() => setMethod(x.id)}>
+                <x.icon aria-hidden="true" /> {x.label}
               </button>
             ))}
           </div>
@@ -163,9 +166,9 @@ export function PaymentModal({ total, alreadyPaid, customer, pointValue, allowTi
             </div>
           </Field>
           {method === 'cash' && quickCash.length > 0 && (
-            <div className="chips">{quickCash.map((v) => <button key={v} className="chip" onClick={() => add(v)}>{money(v)}</button>)}</div>
+            <div className="chips" role="group" aria-label="Quick cash amounts">{quickCash.map((v) => <button key={v} className="chip" style={{ minHeight: 48, fontSize: 16 }} onClick={() => add(v)}>{money(v)}</button>)}</div>
           )}
-          {error && <div className="banner danger">{error}</div>}
+          {error && <div className="banner danger" role="alert">{error}</div>}
         </div>
       </div>
     </Modal>

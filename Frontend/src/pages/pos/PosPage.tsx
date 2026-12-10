@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Archive, ArrowLeftRight, Ban, ChefHat, Combine, DoorOpen, Flame, Gift, ListRestart, MoreHorizontal, PackagePlus, Percent,
-  Printer, Scissors, Search, Send, Trash2, UserRound, WifiOff, X,
+  AlertTriangle, Archive, ArrowLeftRight, Ban, CheckCircle2, ChefHat, Clock, Combine, DoorOpen, Flame, Gift, ListRestart, MoreHorizontal, PackagePlus, Percent,
+  Printer, Scale, ScanLine, Scissors, Search, Send, Trash2, UserRound, WifiOff, X, XCircle,
 } from 'lucide-react'
 import { api, ApiError } from '../../api/client'
 import type { CartLine, Catalog, Customer, Order, OrderDetail, Product } from '../../api/types'
 import { useApp } from '../../app/AppContext'
 import { CustomerPicker } from '../../components/CustomerPicker'
-import { Badge, Confirm, Field, Modal, StatusBadge } from '../../components/ui'
+import { Badge, Confirm, Empty, Field, Modal, Spinner, StatusBadge } from '../../components/ui'
 import { dateTime, label, money, num, round2, uid } from '../../lib/format'
 import { openCashDrawer, printHtml, useScanner } from '../../lib/hardware'
 import { catalogCache, offlineQueue, useConnectivity } from '../../lib/offline'
@@ -54,6 +54,9 @@ export function PosPage() {
 
   // ---------------- loading ----------------
   const loadCatalog = useCallback(async () => {
+    // Show the last known catalogue immediately so the register is usable at once, then refresh it
+    const cached = catalogCache.load()
+    if (cached && (!branchId || cached.branchId === branchId)) setCatalog((c) => c ?? cached)
     try {
       const c = await api.get<Catalog>(`/pos/catalog?branchId=${branchId ?? ''}`)
       setCatalog(c); catalogCache.save(c)
@@ -65,7 +68,7 @@ export function PosPage() {
   }, [branchId, toast])
 
   useEffect(() => { loadCatalog() }, [loadCatalog])
-  useEffect(() => { api.get('/cash/current').then(setShift).catch(() => setShift(null)) }, [])
+  useEffect(() => { api.get('/cash/current').then((s) => setShift(s ?? null)).catch(() => setShift(null)) }, [])
 
   const loadOrder = useCallback(async (id: string) => {
     const d = await api.get<OrderDetail>(`/pos/orders/${id}`)
@@ -301,7 +304,7 @@ export function PosPage() {
     return () => window.removeEventListener('keydown', h)
   })
 
-  if (!catalog) return <div className="content"><div className="spinner" /></div>
+  if (!catalog) return <div className="content"><Spinner label="Loading products…" /></div>
 
   const visible = catalog.products.filter(({ product: p }) =>
     (!category || p.categoryId === category) &&
@@ -316,120 +319,154 @@ export function PosPage() {
       <section className="pos-left">
         <div className="pos-toolbar">
           <div className="search" style={{ flex: 1, minWidth: 240 }}>
-            <Search />
-            <input ref={searchRef} className="input input-lg" autoFocus placeholder="Scan barcode, PLU or search  (F2)" value={search}
+            <Search aria-hidden="true" />
+            <input ref={searchRef} className="input input-lg" autoFocus placeholder="Scan barcode or search…" value={search}
+              aria-label="Scan barcode or search products"
               onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleCode(search) }} />
           </div>
-          <select className="input input-lg" style={{ width: 150 }} value={orderType} onChange={(e) => setOrderType(e.target.value)}>
+          <select className="input input-lg" style={{ width: 160 }} aria-label="Order type" value={orderType} onChange={(e) => setOrderType(e.target.value)}>
             {ORDER_TYPES.map((t) => <option key={t} value={t}>{label(t)}</option>)}
           </select>
-          <select className="input input-lg" style={{ width: 150 }} value={registerId ?? ''} onChange={(e) => setRegisterId(e.target.value || null)} title="Register / lane">
+          <select className="input input-lg" style={{ width: 160 }} aria-label="Register or lane" value={registerId ?? ''} onChange={(e) => setRegisterId(e.target.value || null)} title="Register / lane">
             <option value="">Register…</option>
             {registers.filter((r) => !branchId || r.branchId === branchId).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </div>
         {(!online || pending > 0) && (
-          <div className="banner" style={{ margin: '10px 16px 0' }}><WifiOff size={16} /> {online ? `${pending} offline sale(s) waiting to sync` : `Offline mode – sales are stored locally (${pending} queued)`}</div>
+          <div className="banner" role="status" style={{ margin: '10px 16px 0' }}><WifiOff aria-hidden="true" /> {online ? `${pending} offline sale(s) waiting to sync` : `Offline mode – sales are stored on this device (${pending} queued) and sync when you're back online`}</div>
         )}
         {requireShift && shift === null && online && (
-          <div className="banner info" style={{ margin: '10px 16px 0' }}>No open cashier shift. <button className="btn btn-sm" onClick={() => setModal('shift')}>Open shift</button></div>
+          <div className="banner info" style={{ margin: '10px 16px 0' }}><Clock aria-hidden="true" /> No cashier shift is open – open one before taking payment.
+            <button className="btn btn-sm btn-primary" onClick={() => setModal('shift')}>Open shift</button></div>
         )}
         <div className="pos-cats">
-          <div className="chips">
-            <button className={`chip ${!category ? 'active' : ''}`} onClick={() => setCategory(null)}>All</button>
+          <div className="chips" role="group" aria-label="Filter by category">
+            <button className={`chip ${!category ? 'active' : ''}`} aria-pressed={!category} onClick={() => setCategory(null)}>All</button>
             {catalog.categories.filter((c) => catalog.products.some((p) => p.product.categoryId === c.id)).map((c) => (
-              <button key={c.id} className={`chip ${category === c.id ? 'active' : ''}`} onClick={() => setCategory(c.id)}>{c.name}</button>
+              <button key={c.id} className={`chip ${category === c.id ? 'active' : ''}`} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
+                <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 3, background: c.color ?? '#C89B6D' }} />{c.name}
+              </button>
             ))}
           </div>
         </div>
-        <div className="product-grid">
-          {visible.map(({ product: p, stock }) => (
-            <button key={p.id} className={`product-tile ${p.soldOut ? 'soldout' : ''}`} onClick={() => clickProduct(p)}>
-              <div className="swatch" style={{ background: catColor(p.categoryId) }} />
-              <div className="name">{p.name}</div>
-              {['stocked', 'prepared'].includes(p.productType) && <div className="stock">{num(stock)} in stock{p.dailyLimit ? ` · limit ${p.dailyLimit}/day` : ''}</div>}
-              <div className="price">{money(p.price)}{p.isWeighed ? ' /kg' : ''}</div>
-              <div className="flag">
-                {p.soldOut ? <Badge tone="danger">Sold out</Badge> : p.isAgeRestricted ? <Badge tone="warning">{p.minAge ?? 18}+</Badge>
-                  : p.memberPrice ? <Badge tone="info">Member</Badge> : null}
-              </div>
-            </button>
-          ))}
+        <div className="product-grid" aria-label="Products">
+          {visible.length === 0 && (
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Empty title="No products found" icon={Search}>{search ? <>Nothing matches “{search}”. Press Enter to look up a barcode.</> : 'This category has no products.'}</Empty>
+            </div>
+          )}
+          {visible.map(({ product: p, stock }) => {
+            const tracked = ['stocked', 'prepared'].includes(p.productType)
+            const out = tracked && stock <= 0
+            const low = tracked && !out && p.reorderLevel > 0 && stock <= p.reorderLevel
+            return (
+              <button key={p.id} className={`product-tile ${p.soldOut ? 'soldout' : ''}`} onClick={() => clickProduct(p)} aria-disabled={p.soldOut}
+                aria-label={`${p.name}, ${money(p.price)}${p.isWeighed ? ' per kilogram' : ''}${p.soldOut ? ', sold out' : out ? ', out of stock' : ''}`}>
+                <div className="tile-top">
+                  <div className="swatch" style={{ background: catColor(p.categoryId) }} aria-hidden="true" />
+                  <div className="flag">
+                    {p.soldOut ? <Badge tone="danger" icon>Sold out</Badge> : p.isAgeRestricted ? <Badge tone="warning">ID {p.minAge ?? 18}+</Badge>
+                      : p.isWeighed ? <Badge tone="info"><Scale aria-hidden="true" /> Weigh</Badge> : p.memberPrice ? <Badge tone="info">Member</Badge> : null}
+                  </div>
+                </div>
+                <div className="name">{p.name}</div>
+                {tracked && (
+                  <div className={`stock ${out ? 'out' : low ? 'low' : ''}`}>
+                    {out ? <><XCircle size={13} aria-hidden="true" /> Out of stock</> : low ? <><AlertTriangle size={13} aria-hidden="true" /> Low · {num(stock)} left</> : <>{num(stock)} in stock</>}
+                    {p.dailyLimit ? ` · ${p.dailyLimit}/day` : ''}
+                  </div>
+                )}
+                <div className="price">{money(p.price)}{p.isWeighed ? <span className="muted small"> /kg</span> : ''}</div>
+              </button>
+            )
+          })}
         </div>
-        <div className="muted small" style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'var(--surface)' }}>
-          <span className="kbd">F2</span> search · <span className="kbd">F3</span> customer · <span className="kbd">F4</span> pay · <span className="kbd">F7</span> discount ·{' '}
-          <span className="kbd">F8</span> hold · <span className="kbd">F9</span> recall · <span className="kbd">+</span>/<span className="kbd">−</span> qty · <span className="kbd">Del</span> remove
+        <div className="shortcuts" aria-label="Keyboard shortcuts">
+          <span><span className="kbd">F2</span> Search</span><span><span className="kbd">F3</span> Customer</span><span><span className="kbd">F4</span> Pay</span>
+          <span><span className="kbd">F7</span> Discount</span><span><span className="kbd">F8</span> Hold</span><span><span className="kbd">F9</span> Recall</span>
+          <span><span className="kbd">+</span> <span className="kbd">−</span> Qty</span><span><span className="kbd">Del</span> Remove</span>
         </div>
       </section>
 
       {/* ---------------- right: cart ---------------- */}
-      <section className="cart">
+      <section className="cart" aria-label="Current order">
         <div className="cart-head">
-          <div className="row between">
-            <div>
-              <div className="bold">{order ? order.orderNumber : 'New sale'} {order && <StatusBadge status={order.status} />}</div>
+          <div className="row between" style={{ flexWrap: 'nowrap' }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="bold row" style={{ gap: 8 }}>{order ? <span className="mono">{order.orderNumber}</span> : 'New sale'} {order && <StatusBadge status={order.status} />}</div>
               <div className="muted small">
                 {label(orderType)}{tableId ? ` · Table ${tablesName(tableId)}` : ''}{guests ? ` · ${guests} guests` : ''} · {user?.fullName}
               </div>
             </div>
-            <div className="row">
-              <button className="btn btn-sm" onClick={() => setModal('recall')} title="Recall held / open orders (F9)"><ListRestart /> Recall</button>
-              <button className="btn btn-sm icon-btn" onClick={() => setModal('more')} title="More"><MoreHorizontal /></button>
+            <div className="row" style={{ flexWrap: 'nowrap' }}>
+              <button className="btn btn-sm" onClick={() => setModal('recall')} title="Recall held / open orders (F9)"><ListRestart aria-hidden="true" /> Recall</button>
+              <button className="btn btn-sm icon-btn" onClick={() => setModal('more')} title="More actions" aria-label="More actions"><MoreHorizontal /></button>
             </div>
           </div>
-          <button className="btn btn-block" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('customer')}>
-            <UserRound /> {customer ? <span><b>{customer.name}</b> <span className="muted">· {customer.loyaltyPoints} pts{customer.allergies ? ` · ⚠ ${customer.allergies}` : ''}</span></span> : <span className="muted">Add customer (F3)</span>}
-            {customer && <X style={{ marginLeft: 'auto' }} onClick={(e) => { e.stopPropagation(); setCustomer(null) }} />}
-          </button>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <button className="btn btn-block" style={{ justifyContent: 'flex-start', flex: 1, minWidth: 0 }} onClick={() => setModal('customer')}>
+              <UserRound aria-hidden="true" />
+              {customer
+                ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{customer.name}</b> <span className="muted">· {customer.loyaltyPoints} pts</span></span>
+                : <span className="muted">Add customer <span className="kbd">F3</span></span>}
+            </button>
+            {customer && <button className="btn icon-btn" aria-label={`Remove customer ${customer.name}`} title="Remove customer" onClick={() => setCustomer(null)}><X /></button>}
+          </div>
+          {customer?.allergies && <div className="banner danger" role="note" style={{ padding: '7px 10px' }}><AlertTriangle aria-hidden="true" /> Allergies: {customer.allergies}</div>}
         </div>
 
-        <div className="cart-lines">
-          {cart.length === 0 && <div className="empty">Scan or tap products to start a sale</div>}
+        <div className="cart-lines" aria-live="polite">
+          {cart.length === 0 && <Empty title="No items yet" icon={ScanLine}>Scan a barcode or tap a product to start the sale.</Empty>}
           {cart.map((l, idx) => {
             const q = quote?.items[idx]
             const lineNet = q ? q.lineTotal - q.discount : l.unitPrice * l.quantity * (1 - (l.discountPercent ?? 0) / 100)
+            const isSel = selectedKey === l.key
             return (
-              <div key={l.key} className={`cart-line ${selectedKey === l.key ? 'selected' : ''}`} onClick={() => setSelectedKey(l.key)}>
-                <div>
+              <div key={l.key} className={`cart-line ${isSel ? 'selected' : ''}`} onClick={() => setSelectedKey(l.key)}
+                role="button" tabIndex={0} aria-expanded={isSel} aria-label={`${l.name}, quantity ${num(l.quantity, 3)}, ${money(lineNet)}. Press Enter to edit.`}
+                onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedKey(isSel ? null : l.key) } }}>
+                <div style={{ minWidth: 0 }}>
                   <div className="bold">{l.name}</div>
                   <div className="meta">
                     {l.isWeighed ? `${num(l.quantity, 3)} kg × ${money(l.unitPrice)}` : `${num(l.quantity, 3)} × ${money(l.unitPrice)}`}
                     {l.modifiers.length > 0 && ` · ${l.modifiers.map((m) => m.name).join(', ')}`}
                     {l.notes && ` · “${l.notes}”`}
                   </div>
-                  {l.allergyNotes && <div className="meta" style={{ color: 'var(--danger)', fontWeight: 600 }}>Allergy: {l.allergyNotes}</div>}
-                  <div className="row" style={{ gap: 4, marginTop: 2 }}>
-                    {q && q.discount > 0 && <Badge tone="success">{q.promotionId ? 'Promo' : 'Disc'} −{money(q.discount)}</Badge>}
+                  {l.allergyNotes && <div className="meta" style={{ color: 'var(--danger)', fontWeight: 650, display: 'flex', gap: 4, alignItems: 'center' }}><AlertTriangle size={13} aria-hidden="true" /> Allergy: {l.allergyNotes}</div>}
+                  <div className="row" style={{ gap: 4, marginTop: 4 }}>
+                    {q && q.discount > 0 && <Badge tone="success" icon>{q.promotionId ? 'Promo' : 'Discount'} −{money(q.discount)}</Badge>}
                     {l.kitchenStatus && l.kitchenStatus !== 'none' && <StatusBadge status={l.kitchenStatus} />}
                     {l.course > 1 && <Badge tone="neutral">Course {l.course}</Badge>}
                     {l.seat && <Badge tone="neutral">Seat {l.seat}</Badge>}
-                    {l.ageRestricted && <Badge tone="warning">ID check</Badge>}
+                    {l.ageRestricted && <Badge tone="warning" icon>ID check</Badge>}
                   </div>
                 </div>
                 <div className="amount">{money(lineNet)}</div>
-                {selectedKey === l.key && (
-                  <div style={{ gridColumn: '1 / -1' }} onClick={(e) => e.stopPropagation()} className="col">
-                    <div className="row">
-                      <div className="qty">
-                        <button onClick={() => updateLine(l.key, { quantity: Math.max(l.isWeighed ? 0.001 : 1, round2(l.quantity - 1)) })}>−</button>
-                        <input value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: Number(e.target.value) || 0 })} />
-                        <button onClick={() => updateLine(l.key, { quantity: round2(l.quantity + 1) })}>+</button>
+                {isSel && (
+                  <div style={{ gridColumn: '1 / -1', marginTop: 6 }} onClick={(e) => e.stopPropagation()} className="col">
+                    <div className="line-tools">
+                      <div className="qty" role="group" aria-label="Quantity">
+                        <button aria-label="Decrease quantity" onClick={() => updateLine(l.key, { quantity: Math.max(l.isWeighed ? 0.001 : 1, round2(l.quantity - 1)) })}>−</button>
+                        <input aria-label="Quantity" inputMode="decimal" value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: Number(e.target.value) || 0 })} />
+                        <button aria-label="Increase quantity" onClick={() => updateLine(l.key, { quantity: round2(l.quantity + 1) })}>+</button>
                       </div>
-                      <input className="input" style={{ width: 80, height: 30 }} type="number" placeholder="Disc %" value={l.discountPercent ?? ''}
+                      <input className="input" type="number" inputMode="decimal" placeholder="Disc %" aria-label="Line discount percent" value={l.discountPercent ?? ''}
                         onChange={(e) => updateLine(l.key, { discountPercent: e.target.value ? Number(e.target.value) : undefined })} title="Line discount %" />
-                      <input className="input" style={{ width: 90, height: 30 }} type="number" step="0.01" placeholder="Price" value={l.overridePrice ?? ''}
+                      <input className="input" type="number" inputMode="decimal" step="0.01" placeholder="Price" aria-label="Override unit price (needs manager approval)" value={l.overridePrice ?? ''}
                         onChange={(e) => updateLine(l.key, { overridePrice: e.target.value ? Number(e.target.value) : undefined, unitPrice: e.target.value ? Number(e.target.value) : l.unitPrice })} title="Price override (manager)" />
-                      <button className="btn btn-sm btn-danger icon-btn" onClick={() => removeLine(l.key)} title="Remove"><Trash2 /></button>
+                      <button className="btn btn-danger icon-btn" style={{ minHeight: 42 }} onClick={() => removeLine(l.key)} title="Remove item" aria-label={`Remove ${l.name}`}><Trash2 /></button>
                     </div>
-                    <div className="row">
-                      <input className="input" style={{ flex: 2, height: 30 }} placeholder="Instructions" value={l.notes ?? ''} onChange={(e) => updateLine(l.key, { notes: e.target.value || undefined })} />
-                      <input className="input" style={{ flex: 1.4, height: 30 }} placeholder="Allergy" value={l.allergyNotes ?? ''} onChange={(e) => updateLine(l.key, { allergyNotes: e.target.value || undefined })} />
-                      <select className="input" style={{ width: 92, height: 30 }} value={l.course} onChange={(e) => updateLine(l.key, { course: Number(e.target.value) })} title="Course">
-                        {[1, 2, 3, 4].map((c) => <option key={c} value={c}>Course {c}</option>)}
-                      </select>
-                      {orderType === 'dine_in' && (
-                        <input className="input" style={{ width: 64, height: 30 }} type="number" placeholder="Seat" value={l.seat ?? ''} onChange={(e) => updateLine(l.key, { seat: e.target.value ? Number(e.target.value) : undefined })} />
-                      )}
+                    <div className="line-tools-2">
+                      <input className="input" placeholder="Instructions" aria-label="Special instructions" value={l.notes ?? ''} onChange={(e) => updateLine(l.key, { notes: e.target.value || undefined })} />
+                      <input className="input" placeholder="Allergy note" aria-label="Allergy note" value={l.allergyNotes ?? ''} onChange={(e) => updateLine(l.key, { allergyNotes: e.target.value || undefined })} />
+                      <div className="row" style={{ flexWrap: 'nowrap' }}>
+                        <select className="input" style={{ width: 140 }} aria-label="Course" value={l.course} onChange={(e) => updateLine(l.key, { course: Number(e.target.value) })}>
+                          {[1, 2, 3, 4].map((c) => <option key={c} value={c}>Course {c}</option>)}
+                        </select>
+                        {orderType === 'dine_in' && (
+                          <input className="input" style={{ width: 72 }} type="number" placeholder="Seat" aria-label="Seat number" value={l.seat ?? ''} onChange={(e) => updateLine(l.key, { seat: e.target.value ? Number(e.target.value) : undefined })} />
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -438,24 +475,24 @@ export function PosPage() {
           })}
         </div>
 
-        <div className="totals">
-          <div className="line"><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>
-          {totals.discountTotal > 0 && <div className="line"><span>Discounts{coupon ? ` (${coupon})` : ''}</span><span>−{money(totals.discountTotal)}</span></div>}
-          <div className="line"><span>Tax{!quote && cart.length ? ' (est.)' : ''}</span><span>{money(totals.taxTotal)}</span></div>
+        <div className="totals" aria-live="polite">
+          <div className="line"><span>Subtotal · {cart.reduce((s, l) => s + (l.isWeighed ? 1 : l.quantity), 0)} items</span><span>{money(totals.subtotal)}</span></div>
+          {totals.discountTotal > 0 && <div className="line"><span>Discounts{coupon ? ` (${coupon})` : ''}</span><span className="disc">−{money(totals.discountTotal)}</span></div>}
+          <div className="line"><span>Tax{!quote && cart.length ? ' (estimate)' : ''}</span><span>{money(totals.taxTotal)}</span></div>
           {totals.serviceCharge > 0 && <div className="line"><span>Service charge</span><span>{money(totals.serviceCharge)}</span></div>}
-          {alreadyPaid > 0 && <div className="line"><span>Paid</span><span>−{money(alreadyPaid)}</span></div>}
-          <div className="grand"><span>Total</span><span>{money(totals.total - alreadyPaid)}</span></div>
-          {quoteError && <div className="banner danger small mt">{quoteError}</div>}
+          {alreadyPaid > 0 && <div className="line"><span>Already paid</span><span>−{money(alreadyPaid)}</span></div>}
+          <div className="grand"><span>{alreadyPaid > 0 ? 'Balance due' : 'Total'}</span><span>{money(totals.total - alreadyPaid)}</span></div>
+          {quoteError && <div className="banner danger small mt" role="alert">{quoteError}</div>}
         </div>
 
         <div className="cart-actions">
-          <button className="btn" onClick={() => setModal('discount')} disabled={!cart.length}><Percent /> Disc</button>
-          <button className="btn" onClick={() => saveOrder('held')} disabled={!cart.length || busy}><Archive /> Hold</button>
-          <button className="btn" onClick={() => saveOrder(orderType === 'dine_in' ? 'open' : 'open', true)} disabled={!cart.length || busy || !hasKitchenItems} title="Send to kitchen"><ChefHat /> Fire</button>
-          <button className="btn" onClick={() => (cart.length ? setModal('clear') : null)} disabled={!cart.length}><X /> Clear</button>
+          <button className="btn" onClick={() => setModal('discount')} disabled={!cart.length} title="Discount or coupon (F7)"><Percent aria-hidden="true" /> Discount</button>
+          <button className="btn" onClick={() => saveOrder('held')} disabled={!cart.length || busy} title="Hold order (F8)"><Archive aria-hidden="true" /> Hold</button>
+          <button className="btn" onClick={() => saveOrder('open', true)} disabled={!cart.length || busy || !hasKitchenItems} title={hasKitchenItems ? 'Send to kitchen' : 'No kitchen items in this order'}><ChefHat aria-hidden="true" /> Kitchen</button>
+          <button className="btn" style={{ color: cart.length ? 'var(--danger)' : undefined }} onClick={() => (cart.length ? setModal('clear') : null)} disabled={!cart.length}><X aria-hidden="true" /> Clear</button>
         </div>
         <button className="btn btn-primary pay-btn" onClick={openPayment} disabled={!cart.length || busy}>
-          Pay {money(totals.total - alreadyPaid)} <span className="kbd" style={{ color: 'inherit', borderColor: 'rgba(255,255,255,.4)', background: 'transparent' }}>F4</span>
+          {busy ? 'Saving…' : <>Pay {money(totals.total - alreadyPaid)} <span className="kbd">F4</span></>}
         </button>
       </section>
 
@@ -535,7 +572,7 @@ function RecallModal({ onPick, onClose }: { onPick: (id: string) => void; onClos
   useEffect(() => { api.get<Order[]>('/pos/orders/active?status=held,open').then(setOrders).catch(() => setOrders([])) }, [])
   return (
     <Modal title="Held & open orders" size="wide" onClose={onClose}>
-      {!orders ? <div className="spinner" /> : orders.length === 0 ? <div className="empty">No held or open orders</div> : (
+      {!orders ? <Spinner label="Loading orders…" /> : orders.length === 0 ? <Empty title="No held or open orders">Held sales and open tabs will appear here.</Empty> : (
         <table className="table">
           <thead><tr><th>Order</th><th>Type</th><th>Customer / table</th><th>Created</th><th>Status</th><th className="num">Total</th></tr></thead>
           <tbody>{orders.map((o) => (
@@ -629,7 +666,7 @@ function MoreModal({ order, tableId, heldCourses, notes, guests, onClose, onCust
       <button className="btn btn-primary" disabled={!Object.values(splitQty).some((q) => q > 0)}
         onClick={() => run(() => api.post(`/pos/orders/${order.id}/split`, { lines: Object.entries(splitQty).filter(([, q]) => q > 0).map(([itemId, quantity]) => ({ itemId, quantity })) }), 'Check split – recall the new check to pay it', order.id)}>
         <Scissors /> Split</button>}>
-      {!detail ? <div className="spinner" /> : (
+      {!detail ? <div className="loading" role="status"><div className="spinner" aria-hidden="true" />Loading…</div> : (
         <table className="table"><thead><tr><th>Item</th><th>Seat</th><th className="num">Qty</th><th className="num">Move qty</th></tr></thead>
           <tbody>{detail.items.filter((i) => !i.isVoid).map((i) => (
             <tr key={i.id}><td>{i.name}</td><td>{i.seat ?? ''}</td><td className="num">{i.quantity}</td>
@@ -669,7 +706,7 @@ function MoreModal({ order, tableId, heldCourses, notes, guests, onClose, onCust
   )
 
   const item = (icon: React.ReactNode, text: string, onClick: () => void, disabled = false) => (
-    <button className="btn" style={{ height: 64, flexDirection: 'column', gap: 4 }} disabled={disabled} onClick={onClick}>{icon}{text}</button>
+    <button className="btn" style={{ minHeight: 76, flexDirection: 'column', gap: 6, whiteSpace: 'normal', textAlign: 'center' }} disabled={disabled} onClick={onClick}>{icon}{text}</button>
   )
   return (
     <Modal title="More actions" onClose={onClose}>
@@ -711,21 +748,30 @@ function ReceiptModal({ detail, onClose }: { detail: OrderDetail; onClose: () =>
     toast('Digital receipt sent', 'success')
   }
   return (
-    <Modal title="Sale complete" onClose={onClose} footer={<>
-      <button className="btn" onClick={() => printHtml(html)}><Printer /> Print receipt</button>
-      <button className="btn btn-primary" onClick={onClose}>New sale <span className="kbd" style={{ color: 'inherit' }}>Enter</span></button>
+    <Modal title="Payment successful" onClose={onClose} footer={<>
+      <button className="btn btn-lg" onClick={() => printHtml(html)}><Printer aria-hidden="true" /> Print receipt</button>
+      <button className="btn btn-primary btn-lg" onClick={onClose}>New sale <span className="kbd">Enter</span></button>
     </>}>
       <div className="stack">
-        {detail.order.changeDue > 0 && <div className="stat-value" style={{ textAlign: 'center' }}>Change {money(detail.order.changeDue)}</div>}
-        <div className="row between"><span className="muted">{detail.order.orderNumber}</span><span className="bold">{money(detail.order.total)}</span></div>
-        {detail.order.loyaltyEarned > 0 && <div className="banner info">Customer earned {detail.order.loyaltyEarned} loyalty points</div>}
-        <Field label="Digital receipt (phone or email)">
+        <div className="success-hero" role="status">
+          <div className="tick" aria-hidden="true"><CheckCircle2 /></div>
+          <div className="bold text-success">Paid in full · {money(detail.order.total)}</div>
+          {detail.order.changeDue > 0
+            ? <div className="big">Give change {money(detail.order.changeDue)}</div>
+            : <div className="muted">No change due</div>}
+          <div className="muted small mono">{detail.order.orderNumber}</div>
+        </div>
+        {detail.order.loyaltyEarned > 0 && <div className="banner success">Customer earned {detail.order.loyaltyEarned} loyalty points</div>}
+        <Field label="Send digital receipt (phone or email)">
           <div className="row" style={{ flexWrap: 'nowrap' }}>
-            <input className="input" value={contact} onChange={(e) => setContact(e.target.value)} />
-            <button className="btn" disabled={!contact} onClick={sendDigital}><Send /> Send</button>
+            <input className="input" aria-label="Phone or email for digital receipt" value={contact} onChange={(e) => setContact(e.target.value)} />
+            <button className="btn" disabled={!contact} onClick={sendDigital}><Send aria-hidden="true" /> Send</button>
           </div>
         </Field>
-        <div className="card card-pad" style={{ maxHeight: 260, overflow: 'auto', fontSize: 12 }} dangerouslySetInnerHTML={{ __html: html }} />
+        <details>
+          <summary className="small bold" style={{ cursor: 'pointer', padding: '4px 0' }}>Preview receipt</summary>
+          <div className="card card-pad mt" style={{ maxHeight: 260, overflow: 'auto', fontSize: 12 }} dangerouslySetInnerHTML={{ __html: html }} />
+        </details>
       </div>
     </Modal>
   )

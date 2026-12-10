@@ -9,12 +9,13 @@ import { downloadText, objectsToCsv, parseCsv } from '../../lib/csv'
 import { date, dateTime, label, money } from '../../lib/format'
 
 export const customerFields: FieldDef[] = [
-  { key: 'name', label: 'Name', required: true }, { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email' },
-  { key: 'groupId', label: 'Customer group', type: 'lookup', lookup: 'customer-groups' }, { key: 'tierId', label: 'Loyalty tier', type: 'lookup', lookup: 'loyalty-tiers' },
-  { key: 'creditLimit', label: 'Credit limit (account sales)', type: 'money' }, { key: 'birthday', label: 'Birthday', type: 'date' },
-  { key: 'contactPreference', label: 'Contact preference', type: 'select', options: ['sms', 'email', 'whatsapp', 'none'] },
-  { key: 'marketingOptIn', label: 'Marketing opt-in', type: 'checkbox' }, { key: 'isActive', label: 'Active', type: 'checkbox' },
-  { key: 'address', label: 'Address', type: 'textarea' }, { key: 'allergies', label: 'Allergies / dietary notes' }, { key: 'notes', label: 'Notes', type: 'textarea' },
+  { section: 'Contact', key: 'name', label: 'Name', required: true }, { section: 'Contact', key: 'phone', label: 'Phone' }, { section: 'Contact', key: 'email', label: 'Email' },
+  { section: 'Contact', key: 'contactPreference', label: 'Contact preference', type: 'select', options: ['sms', 'email', 'whatsapp', 'none'] },
+  { section: 'Contact', key: 'address', label: 'Address', type: 'textarea' },
+  { section: 'Loyalty & pricing', key: 'groupId', label: 'Customer group', type: 'lookup', lookup: 'customer-groups' }, { section: 'Loyalty & pricing', key: 'tierId', label: 'Loyalty tier', type: 'lookup', lookup: 'loyalty-tiers' },
+  { section: 'Loyalty & pricing', key: 'creditLimit', label: 'Credit limit (account sales)', type: 'money' }, { section: 'Loyalty & pricing', key: 'birthday', label: 'Birthday', type: 'date' },
+  { section: 'Loyalty & pricing', key: 'marketingOptIn', label: 'Marketing opt-in', type: 'checkbox' }, { section: 'Loyalty & pricing', key: 'isActive', label: 'Active', type: 'checkbox' },
+  { section: 'Notes', key: 'allergies', label: 'Allergies / dietary notes', full: true }, { section: 'Notes', key: 'notes', label: 'Notes', type: 'textarea' },
 ]
 
 export function CustomersPage() {

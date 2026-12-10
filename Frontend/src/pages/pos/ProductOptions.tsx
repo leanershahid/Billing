@@ -113,7 +113,7 @@ export function ProductOptions({ product, catalog, onAdd, onClose, initialWeight
           <Field label="Allergy note"><input className="input" value={allergy} onChange={(e) => setAllergy(e.target.value)} placeholder="e.g. nut allergy" /></Field>
         </div>
         {product.allergens && <div className="banner info">Contains: {product.allergens}</div>}
-        {error && <div className="banner danger">{error}</div>}
+        {error && <div className="banner danger" role="alert">{error}</div>}
       </div>
     </Modal>
   )

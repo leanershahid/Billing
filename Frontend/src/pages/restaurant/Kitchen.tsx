@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Printer, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Check, ChefHat, Printer, RotateCcw } from 'lucide-react'
 import { api } from '../../api/client'
 import type { OrderItem } from '../../api/types'
 import { useApp } from '../../app/AppContext'
@@ -52,7 +52,7 @@ export function KitchenPage() {
           {stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </PageHead>
-      {tickets.length === 0 ? <Empty>No open tickets. New orders appear here automatically.</Empty> : (
+      {tickets.length === 0 ? <div className="card"><Empty title="Kitchen is clear" icon={ChefHat}>New orders appear here automatically every few seconds.</Empty></div> : (
         <div className="kds">
           {tickets.map((t) => {
             const mins = minutesSince(t.firedAt)
@@ -64,26 +64,29 @@ export function KitchenPage() {
                     <div className="bold">{t.table ? `Table ${t.table}` : label(t.orderType)} · {t.orderNumber.slice(-7)}</div>
                     <div className="small">{t.customerName ?? label(t.channel)}</div>
                   </div>
-                  <div className="bold" style={{ fontSize: 18 }}>{mins}m</div>
+                  <div className="timer" aria-label={`${mins} minutes since fired${mins >= 20 ? ', late' : mins >= 12 ? ', running long' : ''}`}>
+                    <small>{mins >= 20 ? 'Late' : mins >= 12 ? 'Long' : 'On time'}</small>{mins}m
+                  </div>
                 </div>
                 {t.notes && <div className="ticket-item" style={{ cursor: 'default', background: 'var(--warning-bg)' }}>📝 {t.notes}</div>}
                 {t.items.map((i) => (
-                  <div key={i.id} className={`ticket-item ${i.kitchenStatus === 'ready' ? 'ready' : ''}`} onClick={() => advance(i)}>
-                    <div className="q">{i.quantity}×</div>
-                    <div style={{ flex: 1 }}>
-                      <div className="bold">{i.name} {i.course > 1 && <Badge tone="neutral">C{i.course}</Badge>} {i.seat && <Badge tone="neutral">S{i.seat}</Badge>}</div>
-                      {i.modifiers && <div className="mods">{JSON.parse(i.modifiers).map((m: any) => m.name).join(', ')}</div>}
-                      {i.notes && <div className="mods">“{i.notes}”</div>}
-                      {i.allergyNotes && <div className="allergy">⚠ {i.allergyNotes}</div>}
-                    </div>
-                    <Badge tone={i.kitchenStatus === 'held' ? 'neutral' : i.kitchenStatus === 'preparing' ? 'warning' : i.kitchenStatus === 'ready' ? 'success' : 'info'}>{label(i.kitchenStatus)}</Badge>
-                  </div>
+                  <button type="button" key={i.id} className={`ticket-item ${i.kitchenStatus === 'ready' ? 'ready' : ''}`} onClick={() => advance(i)}
+                    aria-label={`${i.quantity} ${i.name}, ${label(i.kitchenStatus)}. Tap to advance.`}>
+                    <span className="q">{i.quantity}×</span>
+                    <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span className="bold">{i.name} {i.course > 1 && <Badge tone="neutral">Course {i.course}</Badge>} {i.seat && <Badge tone="neutral">Seat {i.seat}</Badge>}</span>
+                      {i.modifiers && <span className="mods">{JSON.parse(i.modifiers).map((m: any) => m.name).join(', ')}</span>}
+                      {i.notes && <span className="mods">“{i.notes}”</span>}
+                      {i.allergyNotes && <span className="allergy"><AlertTriangle size={14} aria-hidden="true" /> Allergy: {i.allergyNotes}</span>}
+                    </span>
+                    <Badge icon tone={i.kitchenStatus === 'held' ? 'neutral' : i.kitchenStatus === 'preparing' ? 'warning' : i.kitchenStatus === 'ready' ? 'success' : 'info'}>{label(i.kitchenStatus)}</Badge>
+                  </button>
                 ))}
-                <div className="row" style={{ padding: 10 }}>
-                  <button className="btn btn-sm" onClick={() => printTicket(t)}><Printer /></button>
+                <div className="row" style={{ padding: 12 }}>
+                  <button className="btn icon-btn" onClick={() => printTicket(t)} aria-label="Print ticket" title="Print ticket"><Printer /></button>
                   <div style={{ flex: 1 }} />
-                  <button className={`btn btn-sm ${allReady ? '' : 'btn-primary'}`} onClick={() => bump(t)}>
-                    {allReady ? <><RotateCcw /> Served</> : <><Check /> Bump ready</>}
+                  <button className={`btn btn-lg ${allReady ? 'btn-success' : 'btn-primary'}`} onClick={() => bump(t)}>
+                    {allReady ? <><RotateCcw aria-hidden="true" /> Mark served</> : <><Check aria-hidden="true" /> Bump ready</>}
                   </button>
                 </div>
               </div>

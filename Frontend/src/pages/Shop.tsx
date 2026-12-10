@@ -40,7 +40,7 @@ export function ShopPage() {
     } catch (e: any) { setError(e.message) }
   }
 
-  if (!menu) return <div className="shop">{error ? <div className="banner danger">{error}</div> : <Spinner />}</div>
+  if (!menu) return <div className="shop">{error ? <div className="banner danger" role="alert">{error}</div> : <Spinner />}</div>
 
   return (
     <div className="shop">
@@ -97,7 +97,7 @@ export function ShopPage() {
             <Field label="When (leave blank for ASAP)"><input className="input" type="datetime-local" value={form.scheduledFor} onChange={(e) => setForm({ ...form, scheduledFor: e.target.value })} /></Field>
             <Field label="Notes / allergies"><input className="input" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
             <Field label="Coupon code"><input className="input mono" value={form.couponCode} onChange={(e) => setForm({ ...form, couponCode: e.target.value.toUpperCase() })} /></Field>
-            {error && <div className="banner danger">{error}</div>}
+            {error && <div className="banner danger" role="alert">{error}</div>}
             <button className="btn btn-primary btn-lg" disabled={!items.length || !form.customerName || !form.phone} onClick={place}>Place order · pay on pickup</button>
             <hr />
             <Field label="Track an order">

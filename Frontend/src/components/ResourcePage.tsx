@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { api, qs, type Paged } from '../api/client'
 import { useApp } from '../app/AppContext'
 import { dateTime, date, money, label as fmtLabel } from '../lib/format'
-import { Badge, Confirm, DataTable, Field, Modal, PageHead, SearchInput, Spinner, StatusBadge, type Column } from './ui'
+import { Badge, Confirm, DataTable, ErrorState, Field, Modal, PageHead, SearchInput, Spinner, StatusBadge, type Column } from './ui'
 
 // ---------------------------------------------------------------------
 // Lookup cache (id → label) for foreign keys such as categoryId, supplierId…
@@ -45,6 +45,8 @@ export interface FieldDef {
   full?: boolean
   hint?: string
   placeholder?: string
+  /** Group heading shown before the first field of each section in forms */
+  section?: string
 }
 
 export function FormField({ def, value, onChange }: { def: FieldDef; value: any; onChange: (v: any) => void }) {
@@ -147,12 +149,17 @@ export function EntityForm({ title, fields, initial, onSubmit, onClose, extra }:
   }
   return (
     <Modal title={title} onClose={onClose} size={fields.length > 10 ? 'wide' : undefined}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={submit}>Save</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? 'Saving…' : 'Save'}</button></>}>
       <div className="form-grid">
-        {fields.map((f) => <FormField key={f.key} def={f} value={value[f.key]} onChange={(v) => setValue((s: any) => ({ ...s, [f.key]: v }))} />)}
+        {fields.map((f, i) => (
+          <Fragment key={f.key}>
+            {f.section && f.section !== fields[i - 1]?.section && <div className="form-section">{f.section}</div>}
+            <FormField def={f} value={value[f.key]} onChange={(v) => setValue((s: any) => ({ ...s, [f.key]: v }))} />
+          </Fragment>
+        ))}
       </div>
       {extra}
-      {error && <div className="banner danger mt">{error}</div>}
+      {error && <div className="banner danger mt" role="alert">{error}</div>}
     </Modal>
   )
 }
@@ -166,7 +173,7 @@ export const col = {
   num: (key: string, header: string): Column<any> => ({ key, header, num: true }),
   date: (key: string, header: string): Column<any> => ({ key, header, render: (r) => date(r[key]) }),
   dateTime: (key: string, header: string): Column<any> => ({ key, header, render: (r) => dateTime(r[key]) }),
-  bool: (key: string, header: string): Column<any> => ({ key, header, render: (r) => (r[key] ? <Badge tone="success">Yes</Badge> : <span className="muted">No</span>) }),
+  bool: (key: string, header: string): Column<any> => ({ key, header, render: (r) => (r[key] ? <Badge tone="success" icon>Yes</Badge> : <span className="muted">No</span>) }),
   status: (key: string, header: string): Column<any> => ({ key, header, render: (r) => <StatusBadge status={r[key]} /> }),
   label: (key: string, header: string): Column<any> => ({ key, header, render: (r) => fmtLabel(r[key]) }),
   lookup: (key: string, header: string, endpoint: string): Column<any> => ({ key, header, render: (r) => <LookupName endpoint={endpoint} id={r[key]} /> }),
@@ -201,6 +208,7 @@ export function ResourcePage(cfg: ResourceConfig) {
   const [page, setPage] = useState(1)
   const [data, setData] = useState<Paged<any> | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState<any | null>(null)
   const [deleting, setDeleting] = useState<any | null>(null)
   const [tick, setTick] = useState(0)
@@ -214,8 +222,8 @@ export function ResourcePage(cfg: ResourceConfig) {
     setLoading(true)
     const t = setTimeout(() => {
       api.get<Paged<any>>(`/${cfg.endpoint}${qs({ search, page, pageSize, sort: cfg.sort, ...(cfg.filters ?? {}) })}`)
-        .then((d) => alive && setData(d))
-        .catch((e) => alive && toast(e.message, 'error'))
+        .then((d) => { if (alive) { setData(d); setLoadError(null) } })
+        .catch((e) => alive && setLoadError(e.message))
         .finally(() => alive && setLoading(false))
     }, search ? 250 : 0)
     return () => { alive = false; clearTimeout(t) }
@@ -228,8 +236,8 @@ export function ResourcePage(cfg: ResourceConfig) {
       key: '_actions', header: '', width: 110, render: (row: any) => (
         <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
           {cfg.rowActions?.(row, reload)}
-          {writable && <button className="btn btn-ghost btn-sm icon-btn" title="Edit" onClick={() => setEditing(row)}><Pencil /></button>}
-          {writable && !cfg.noDelete && <button className="btn btn-ghost btn-sm icon-btn" title="Delete" onClick={() => setDeleting(row)}><Trash2 /></button>}
+          {writable && <button className="btn btn-ghost btn-sm icon-btn" title="Edit" aria-label={`Edit ${displayName(row)}`} onClick={() => setEditing(row)}><Pencil /></button>}
+          {writable && !cfg.noDelete && <button className="btn btn-ghost btn-sm icon-btn" title="Delete" aria-label={`Delete ${displayName(row)}`} style={{ color: 'var(--danger)' }} onClick={() => setDeleting(row)}><Trash2 /></button>}
         </div>
       ),
     }]
@@ -253,7 +261,11 @@ export function ResourcePage(cfg: ResourceConfig) {
         {writable && <button className="btn btn-primary" onClick={() => setEditing({ ...(cfg.defaults ?? {}) })}><Plus /> New</button>}
       </div>
       <div className="card">
-        {loading && !data ? <Spinner /> : <DataTable columns={columns} rows={data?.items ?? []} onRowClick={cfg.onRowClick ?? (writable ? setEditing : undefined)} />}
+        {loadError && !data ? <ErrorState message={loadError} onRetry={reload} />
+          : loading && !data ? <Spinner label={`Loading ${cfg.title.toLowerCase()}…`} />
+          : <DataTable columns={columns} rows={data?.items ?? []} onRowClick={cfg.onRowClick ?? (writable ? setEditing : undefined)}
+              emptyTitle={search ? 'No matches' : `No ${cfg.title.toLowerCase()} yet`}
+              empty={search ? `Nothing matches “${search}”. Try a different search.` : writable ? 'Use the New button to add the first one.' : undefined} />}
       </div>
       {data && data.total > pageSize && (
         <div className="row mt" style={{ justifyContent: 'flex-end' }}>
