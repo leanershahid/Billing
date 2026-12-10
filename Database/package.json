@@ -1,0 +1,11 @@
+{
+  "name": "billing-database",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node apply-migrations.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
