@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3, Boxes, ChefHat, Coins, CookingPot, Croissant, Gift, LayoutDashboard, LogOut, Menu, X,
-  MonitorSmartphone, PackageCheck, Receipt, Settings, ShoppingBasket, Store, Truck, Users, UtensilsCrossed, Wifi, WifiOff,
+  MonitorSmartphone, PackageCheck, ReceiptIndianRupee, Settings, ShoppingBasket, Store, Truck, Users, UtensilsCrossed, Wifi, WifiOff,
   Tags, Trash2, CalendarDays, Megaphone,
 } from 'lucide-react'
 import { useApp } from './AppContext'
@@ -17,7 +17,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     { to: '/tables', label: 'Tables & floor', icon: UtensilsCrossed, perm: 'pos.sell' },
     { to: '/kitchen', label: 'Kitchen display', icon: ChefHat, perm: 'kitchen.view' },
     { to: '/online-orders', label: 'Online & pickup', icon: MonitorSmartphone, perm: 'pos.sell' },
-    { to: '/orders', label: 'Orders & returns', icon: Receipt, perm: 'orders.view' },
+    { to: '/orders', label: 'Orders & returns', icon: ReceiptIndianRupee, perm: 'orders.view' },
     { to: '/cash', label: 'Cash & shifts', icon: Coins, perm: 'pos.sell' },
   ] },
   { title: 'Bakery', items: [

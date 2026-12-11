@@ -9,7 +9,8 @@ import { dateTime, label, money } from '../../lib/format'
 import { printHtml } from '../../lib/hardware'
 import { OpenShiftModal } from '../pos/PosPage'
 
-const DENOMS = [100, 50, 20, 10, 5, 1, 0.25, 0.1, 0.05, 0.01]
+// Indian notes and coins
+const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1]
 
 export function CashPage() {
   const { toast, user } = useApp()

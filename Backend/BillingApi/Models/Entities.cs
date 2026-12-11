@@ -21,7 +21,7 @@ public class Branch : BaseEntity
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? TaxNumber { get; set; }
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = "INR";
     public string? Timezone { get; set; }
     public bool IsActive { get; set; } = true;
 }

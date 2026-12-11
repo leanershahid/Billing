@@ -49,7 +49,7 @@ export function PosPage() {
   const [receipt, setReceipt] = useState<OrderDetail | null>(null)
   const [busy, setBusy] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
-  const pointValue = Number(settings.loyalty?.pointValue ?? 0.01)
+  const pointValue = Number(settings.loyalty?.pointValue ?? 0.25)
   const requireShift = settings.pos?.requireOpenShift !== false
 
   // ---------------- loading ----------------
@@ -591,7 +591,7 @@ function RecallModal({ onPick, onClose }: { onPick: (id: string) => void; onClos
 export function OpenShiftModal({ onOpened, onClose }: { onOpened: (s: any) => void; onClose: () => void }) {
   const { registers, registerId, setRegisterId, branchId, toast } = useApp()
   const [reg, setReg] = useState(registerId ?? '')
-  const [opening, setOpening] = useState('100')
+  const [opening, setOpening] = useState('2000')
   const open = async () => {
     try {
       const s = await api.post('/cash/open', { registerId: reg || null, openingBalance: Number(opening), branchId })

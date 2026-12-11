@@ -7,7 +7,7 @@ import { label, money } from '../../lib/format'
 const PROMO_HELP: Record<string, string> = {
   percent_off: 'X% off matching products/categories',
   fixed_off: 'Fixed amount off each matching unit',
-  multi_buy: 'Buy N for a set price (e.g. 3 for $5) – set Buy qty & Bundle price',
+  multi_buy: 'Buy N for a set price (e.g. 3 for ₹50) – set Buy qty & Bundle price',
   bogo: 'Buy X get Y at Discount % off (100 = free)',
   mix_match: 'Any N of the selected items for Bundle price',
   bundle: 'All selected products together for Bundle price',

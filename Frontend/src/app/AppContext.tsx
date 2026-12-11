@@ -51,7 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       api.get('/registers?pageSize=200'),
     ])
     setSettings(s)
-    setCurrency(s?.business?.currency ?? 'USD')
+    setCurrency(s?.business?.currency ?? 'INR')
     setBranches(b.items)
     setRegisters(r.items)
     setBranchIdState((cur) => cur && b.items.some((x: Branch) => x.id === cur) ? cur : b.items[0]?.id ?? null)

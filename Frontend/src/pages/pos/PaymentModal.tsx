@@ -44,7 +44,9 @@ export function PaymentModal({ total, alreadyPaid, customer, pointValue, allowTi
   const quickCash = useMemo(() => {
     if (remaining <= 0) return []
     const r = remaining
-    const set = new Set([r, Math.ceil(r), Math.ceil(r / 5) * 5, Math.ceil(r / 10) * 10, Math.ceil(r / 20) * 20, Math.ceil(r / 50) * 50, 100])
+    // Exact amount plus the next round-ups a customer is likely to hand over in rupee notes
+    const up = (step: number) => Math.ceil(r / step) * step
+    const set = new Set([r, Math.ceil(r), up(10), up(50), up(100), up(200), up(500), up(2000)])
     return [...set].filter((v) => v >= r).sort((a, b) => a - b).slice(0, 6)
   }, [remaining])
 

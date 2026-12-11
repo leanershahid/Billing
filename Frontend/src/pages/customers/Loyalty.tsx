@@ -11,7 +11,7 @@ export function LoyaltyPage() {
   const { toast } = useApp()
   const [tab, setTab] = useState<'cards' | 'tiers' | 'groups'>('cards')
   const [issuing, setIssuing] = useState(false)
-  const [amount, setAmount] = useState('25')
+  const [amount, setAmount] = useState('500')
   const [code, setCode] = useState('')
   const [tick, setTick] = useState(0)
   const issue = async () => {
@@ -31,7 +31,7 @@ export function LoyaltyPage() {
           columns={[{ key: 'code', header: 'Code', render: (g: any) => <span className="mono">{g.code}</span> }, col.lookup('customerId', 'Customer', 'customers'),
             col.money('initialBalance', 'Issued'), col.money('balance', 'Balance'), col.date('expiresAt', 'Expires'), col.bool('isActive', 'Active')]}
           rowActions={(g, reload) => <button className="btn btn-sm" title="Reload" onClick={async () => {
-            const v = window.prompt('Reload amount', '20'); if (!v) return
+            const v = window.prompt('Reload amount', '500'); if (!v) return
             await api.post(`/customer-accounts/gift-cards/${g.code}/reload`, { amount: Number(v) }); reload()
           }}><RefreshCcw /></button>}
           fields={[{ key: 'code', label: 'Code', required: true }, { key: 'initialBalance', label: 'Initial balance', type: 'money', required: true }, { key: 'balance', label: 'Balance', type: 'money', required: true },

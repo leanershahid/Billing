@@ -1,11 +1,17 @@
-let currency = 'USD'
-export function setCurrency(c: string) { currency = c || 'USD' }
+// Money is shown in Indian Rupees (₹) with Indian digit grouping (1,00,000) by default.
+// The currency comes from Settings → Business & POS → Currency code.
+let currency = 'INR'
+let locale = 'en-IN'
+export function setCurrency(c: string) {
+  currency = (c || 'INR').toUpperCase()
+  locale = currency === 'INR' ? 'en-IN' : navigator.language || 'en-IN'
+}
 
 export const money = (v: number | null | undefined) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(v ?? 0))
+  new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(v ?? 0))
 
 export const num = (v: number | null | undefined, digits = 2) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(Number(v ?? 0))
+  new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(Number(v ?? 0))
 
 export const date = (v?: string | null) => (v ? new Date(v).toLocaleDateString() : '')
 export const dateTime = (v?: string | null) =>

@@ -22,7 +22,7 @@ export function SettingsPage() {
       {tab === 'branches' && (
         <div className="grid grid-2">
           <div><h3 className="mb">Branches / outlets</h3>
-            <ResourcePage embedded title="Branches" endpoint="branches" permission="settings.manage" defaults={{ businessType: 'mixed', currency: 'USD', isActive: true }}
+            <ResourcePage embedded title="Branches" endpoint="branches" permission="settings.manage" defaults={{ businessType: 'mixed', currency: 'INR', isActive: true }}
               columns={[col.text('name', 'Name'), col.text('code', 'Code'), col.label('businessType', 'Type'), col.text('currency', 'Currency')]}
               fields={[{ key: 'name', label: 'Name', required: true }, { key: 'code', label: 'Code', required: true },
                 { key: 'businessType', label: 'Business type', type: 'select', options: ['bakery', 'restaurant', 'supermarket', 'mixed'], required: true },
@@ -86,7 +86,7 @@ export function SettingsPage() {
 }
 
 const SECTIONS: { key: string; title: string; fields: { key: string; label: string; type?: 'text' | 'number' | 'checkbox' | 'textarea' }[] }[] = [
-  { key: 'business', title: 'Business', fields: [{ key: 'name', label: 'Business name' }, { key: 'address', label: 'Address' }, { key: 'phone', label: 'Phone' }, { key: 'taxNumber', label: 'Tax number' }, { key: 'currency', label: 'Currency code (USD, EUR, INR…)' }] },
+  { key: 'business', title: 'Business', fields: [{ key: 'name', label: 'Business name' }, { key: 'address', label: 'Address' }, { key: 'phone', label: 'Phone' }, { key: 'taxNumber', label: 'Tax number' }, { key: 'currency', label: 'Currency code (INR = Indian Rupee ₹)' }] },
   { key: 'receipt', title: 'Receipts', fields: [{ key: 'header', label: 'Header message', type: 'textarea' }, { key: 'footer', label: 'Footer message', type: 'textarea' }, { key: 'paperWidth', label: 'Paper width (mm)', type: 'number' }] },
   { key: 'pos', title: 'Point of sale', fields: [{ key: 'defaultOrderType', label: 'Default order type' }, { key: 'requireOpenShift', label: 'Require an open cashier shift to take payment', type: 'checkbox' },
     { key: 'allowNegativeStock', label: 'Allow selling below zero stock', type: 'checkbox' }, { key: 'endOfDayDiscountPercent', label: 'Default end-of-day discount %', type: 'number' }] },

@@ -18,7 +18,7 @@ export function ShopPage() {
   const [tracked, setTracked] = useState<any | null>(null)
 
   useEffect(() => {
-    api.get('/public/menu').then((m) => { setMenu(m); setCurrency(m.business?.currency ?? 'USD') }).catch((e) => setError(e.message))
+    api.get('/public/menu').then((m) => { setMenu(m); setCurrency(m.business?.currency ?? 'INR') }).catch((e) => setError(e.message))
   }, [])
 
   const items = useMemo(() => Object.entries(basket).filter(([, q]) => q > 0).map(([id, q]) => ({ product: menu?.products.find((p) => p.id === id)!, quantity: q })).filter((x) => x.product), [basket, menu])
